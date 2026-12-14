@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function householdMatches(data) {
+      return data.householdId == 'homespend-family-2026-private';
+    }
+
+    match /expenses/{expenseId} {
+      allow read: if signedIn() && householdMatches(resource.data);
+      allow create: if signedIn()
+        && householdMatches(request.resource.data)
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.amount <= 10000000
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.category is string;
+      allow update: if signedIn()
+        && householdMatches(resource.data)
+        && householdMatches(request.resource.data)
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0;
+      allow delete: if signedIn() && householdMatches(resource.data);
+    }
+  }
+}
